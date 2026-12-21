@@ -1,0 +1,71 @@
+name: plant-monitoring-system
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    networks:
+      - mqtt_net
+
+  nodered:
+    image: nodered/node-red:4.0
+    networks:
+      - mqtt_net
+      - app_net
+      - monitoring_net
+
+  gateway:
+    image: nginx:stable
+    networks:
+      - app_net
+      - platform_net
+
+  mobius:
+    build: ./mobius
+    networks:
+      - platform_net
+      - db_net
+
+  mysql:
+    image: mysql:8.0
+    networks:
+      - db_net
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  influxdb:
+    image: influxdb:2.7
+    networks:
+      - monitoring_net
+    volumes:
+      - influx_data:/var/lib/influxdb2
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    networks:
+      - monitoring_net
+    volumes:
+      - grafana_data:/var/lib/grafana
+
+networks:
+  mqtt_net:
+    driver: bridge
+
+  app_net:
+    driver: bridge
+
+  platform_net:
+    driver: bridge
+    internal: true
+
+  db_net:
+    driver: bridge
+    internal: true
+
+  monitoring_net:
+    driver: bridge
+    internal: true
+
+volumes:
+  mysql_data:
+  influx_data:
+  grafana_data:
