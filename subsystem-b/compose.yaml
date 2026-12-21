@@ -2,7 +2,14 @@ name: plant-monitoring-system
 
 services:
   mosquitto:
-    image: eclipse-mosquitto:2
+    build: ./mosquitto
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8883:8883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./pki/mosquitto:/mosquitto/config/certs:ro
+      - mosquitto_data:/mosquitto/data
     networks:
       - mqtt_net
 
@@ -69,3 +76,4 @@ volumes:
   mysql_data:
   influx_data:
   grafana_data:
+  mosquitto_data:
