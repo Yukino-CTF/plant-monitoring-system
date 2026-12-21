@@ -1,0 +1,45 @@
+# Environment variables and passwords
+.env
+.env.*
+!.env.example
+
+# Certificates and private keys
+*.key
+*.pem
+*.crt
+*.p12
+*.pfx
+*.csr
+subsystem-b/pki/*
+!subsystem-b/pki/README.md
+
+# ESP32 credentials
+secrets.h
+wifi_credentials.h
+
+# Mobius sensitive configuration
+conf.json
+conf.seal.json
+
+# Node-RED credentials
+flows_cred.json
+.config.runtime.json
+
+# Dependencies
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+
+# Database and runtime data
+*.db
+*.log
+mysql-data/
+influx-data/
+grafana-data/
+
+# Operating system and editor files
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
