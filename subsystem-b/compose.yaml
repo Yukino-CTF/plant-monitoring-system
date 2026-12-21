@@ -28,9 +28,19 @@ services:
 
   mobius:
     build: ./mobius
+    restart: unless-stopped
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_USER: ${MYSQL_USER:?required}
+    depends_on:
+      mysql:
+        condition: service_healthy
     networks:
       - platform_net
       - db_net
+    volumes:
+      - ./mobius/configuration/conf.json:/app/conf.json:ro
+      - ./mobius/configuration/conf.seal.json:/app/conf.seal.json:ro
 
   mysql:
     image: mysql:8.0

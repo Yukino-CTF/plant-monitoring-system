@@ -1,0 +1,12 @@
+**/node_modules
+**/log
+**/.env
+**/.env.*
+**/conf.json
+**/conf.seal.json
+**/*.key
+**/*.pem
+**/*.crt
+**/*.db
+**/.git
+configuration/
