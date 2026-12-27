@@ -18,6 +18,7 @@ def main():
         if probe.returncode==0:break
         time.sleep(4)
     else:raise SystemExit("Mobius not ready; inspect logs locally")
+    dc("exec","-T","mobius","node","/app/pms-migrate-origin.js")
     dc("exec","-T","mobius","node","/app/pms-provision.js",env["PMS_AE_ORIGIN"])
     run(sys.executable,str(ROOT/"scripts/bootstrap.py"),"lock-platform")
     dc("restart","mobius")

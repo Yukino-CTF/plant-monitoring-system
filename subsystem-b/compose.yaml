@@ -77,6 +77,7 @@ services:
       - ./mobius/configuration/conf.json:/app/conf.json:ro
       - ./mobius/configuration/conf.seal.json:/app/conf.seal.json:ro
       - ./scripts/provision_mobius.js:/app/pms-provision.js:ro
+      - ./scripts/migrate_origin_lengths.js:/app/pms-migrate-origin.js:ro
 
   mysql:
     image: mysql:8.0
