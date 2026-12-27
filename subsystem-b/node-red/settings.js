@@ -15,7 +15,8 @@ if (!/^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/.test(adminHash)) {
 module.exports = {
     uiPort: 1880,
 
-    flowFile: "flows.json",
+    flowFile: "/opt/pms/flows.json",
+    httpNodeAuth: { user: adminUser, pass: adminHash },
     nodesDir: "/opt/pms",
 
     // Encrypt stored credentials
@@ -36,6 +37,7 @@ module.exports = {
     // Prevent automatic external module installation
     functionExternalModules: false,
     functionGlobalContext: {
+        pms: require("/data/pms.js"),
         createAjv: function () {
             const Ajv2020 = require("/opt/pms/node_modules/ajv/dist/2020").default;
             const addFormats = require("/opt/pms/node_modules/ajv-formats");

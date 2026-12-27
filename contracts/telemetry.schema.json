@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PMS plant telemetry (provisional v1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "device",
+    "soil_moisture",
+    "pump_status",
+    "ts"
+  ],
+  "properties": {
+    "device": {
+      "const": "plant01"
+    },
+    "soil_moisture": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "pump_status": {
+      "type": "boolean"
+    },
+    "ts": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4102444800
+    }
+  }
+}
