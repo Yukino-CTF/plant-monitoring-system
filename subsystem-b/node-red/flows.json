@@ -1,24 +1,24 @@
 [
   {
-    "id": "pms-main",
+    "id": "00000000504d5300",
     "type": "tab",
     "label": "PMS telemetry integration",
     "disabled": false
   },
   {
-    "id": "pms-security",
+    "id": "00000000504d5301",
     "type": "tab",
     "label": "PMS security monitoring",
     "disabled": false
   },
   {
-    "id": "pms-ui",
+    "id": "00000000504d5302",
     "type": "tab",
     "label": "PMS plant dashboard",
     "disabled": false
   },
   {
-    "id": "pms-tls",
+    "id": "00000000504d5303",
     "type": "tls-config",
     "name": "PMS client mTLS",
     "cert": "/pki/nodered.crt",
@@ -27,7 +27,7 @@
     "verifyservercert": true
   },
   {
-    "id": "pms-broker",
+    "id": "00000000504d5304",
     "type": "mqtt-broker",
     "name": "PMS secure broker",
     "broker": "mosquitto",
@@ -35,20 +35,20 @@
     "clientid": "pms-nodered",
     "autoConnect": true,
     "usetls": true,
-    "tls": "pms-tls",
+    "tls": "00000000504d5303",
     "protocolVersion": "4",
     "keepalive": "60",
     "cleansession": true
   },
   {
-    "id": "telemetry-in",
+    "id": "00000000504d5305",
     "type": "mqtt in",
-    "z": "pms-main",
+    "z": "00000000504d5300",
     "name": "plant01 telemetry",
     "topic": "campus/plant01/telemetry",
     "qos": "1",
     "datatype": "auto",
-    "broker": "pms-broker",
+    "broker": "00000000504d5304",
     "nl": false,
     "rap": true,
     "rh": 0,
@@ -56,14 +56,14 @@
     "y": 100,
     "wires": [
       [
-        "validate"
+        "00000000504d5306"
       ]
     ]
   },
   {
-    "id": "validate",
+    "id": "00000000504d5306",
     "type": "function",
-    "z": "pms-main",
+    "z": "00000000504d5300",
     "name": "Validate contract",
     "func": "const pms=global.get(\"pms\");\ntry { msg.plant=pms.validate(msg.payload); return [msg,null]; }\ncatch(e){ return [null,{event:{type:\"invalid_telemetry\",source:\"plant01\",identity:\"plant01\",detail:\"Payload rejected by schema\"},alert:{severity:\"high\",rule:\"invalid-telemetry\",source:\"plant01\",detail:\"Payload rejected by schema\"}}]; }",
     "outputs": 2,
@@ -75,19 +75,19 @@
     "y": 100,
     "wires": [
       [
-        "ingest",
-        "plant-display",
-        "rate-link"
+        "00000000504d5307",
+        "00000000504d530f",
+        "00000000504d530d"
       ],
       [
-        "invalid-link"
+        "00000000504d530b"
       ]
     ]
   },
   {
-    "id": "ingest",
+    "id": "00000000504d5307",
     "type": "function",
-    "z": "pms-main",
+    "z": "00000000504d5300",
     "name": "Store in oneM2M and InfluxDB",
     "func": "const pms=global.get(\"pms\");\ntry { const r=await pms.ingest(msg.plant); msg.payload=r; node.status({fill:\"green\",shape:\"dot\",text:\"HTTP \"+r.status+\" / \"+r.rsc}); return msg; }\ncatch(e){node.error(\"Telemetry storage failure: \"+e.message,msg);return null;}",
     "outputs": 1,
@@ -99,14 +99,14 @@
     "y": 100,
     "wires": [
       [
-        "ingest-debug"
+        "00000000504d5308"
       ]
     ]
   },
   {
-    "id": "ingest-debug",
+    "id": "00000000504d5308",
     "type": "debug",
-    "z": "pms-main",
+    "z": "00000000504d5300",
     "name": "Storage receipt",
     "active": true,
     "tosidebar": true,
@@ -117,26 +117,26 @@
     "wires": []
   },
   {
-    "id": "ingest-catch",
+    "id": "00000000504d5309",
     "type": "catch",
-    "z": "pms-main",
+    "z": "00000000504d5300",
     "name": "Pipeline errors",
     "scope": [
-      "ingest"
+      "00000000504d5307"
     ],
     "uncaught": false,
     "x": 150,
     "y": 240,
     "wires": [
       [
-        "pipeline-error"
+        "00000000504d530a"
       ]
     ]
   },
   {
-    "id": "pipeline-error",
+    "id": "00000000504d530a",
     "type": "function",
-    "z": "pms-main",
+    "z": "00000000504d5300",
     "name": "Storage failure alert",
     "func": "return {event:{type:\"pipeline_error\",source:\"nodered\",identity:\"nodered\",detail:\"Storage failed\"},alert:{severity:\"high\",rule:\"pipeline-error\",source:\"nodered\",detail:\"Storage failed\"}};",
     "outputs": 1,
@@ -148,107 +148,107 @@
     "y": 240,
     "wires": [
       [
-        "invalid-link"
+        "00000000504d530b"
       ]
     ]
   },
   {
-    "id": "invalid-link",
+    "id": "00000000504d530b",
     "type": "link out",
-    "z": "pms-main",
+    "z": "00000000504d5300",
     "name": "invalid-link",
     "mode": "link",
     "links": [
-      "invalid-in"
+      "00000000504d530c"
     ],
     "x": 650,
     "y": 200,
     "wires": []
   },
   {
-    "id": "invalid-in",
+    "id": "00000000504d530c",
     "type": "link in",
-    "z": "pms-security",
+    "z": "00000000504d5301",
     "name": "invalid-in",
     "links": [
-      "invalid-link"
+      "00000000504d530b"
     ],
     "x": 100,
     "y": 240,
     "wires": [
       [
-        "store-event",
-        "store-alert"
+        "00000000504d5317",
+        "00000000504d5318"
       ]
     ]
   },
   {
-    "id": "rate-link",
+    "id": "00000000504d530d",
     "type": "link out",
-    "z": "pms-main",
+    "z": "00000000504d5300",
     "name": "rate-link",
     "mode": "link",
     "links": [
-      "rate-in"
+      "00000000504d530e"
     ],
     "x": 650,
     "y": 150,
     "wires": []
   },
   {
-    "id": "rate-in",
+    "id": "00000000504d530e",
     "type": "link in",
-    "z": "pms-security",
+    "z": "00000000504d5301",
     "name": "rate-in",
     "links": [
-      "rate-link"
+      "00000000504d530d"
     ],
     "x": 100,
     "y": 400,
     "wires": [
       [
-        "count-rate"
+        "00000000504d531c"
       ]
     ]
   },
   {
-    "id": "plant-display",
+    "id": "00000000504d530f",
     "type": "link out",
-    "z": "pms-main",
+    "z": "00000000504d5300",
     "name": "plant-display",
     "mode": "link",
     "links": [
-      "ui-in"
+      "00000000504d5310"
     ],
     "x": 650,
     "y": 300,
     "wires": []
   },
   {
-    "id": "ui-in",
+    "id": "00000000504d5310",
     "type": "link in",
-    "z": "pms-ui",
+    "z": "00000000504d5302",
     "name": "ui-in",
     "links": [
-      "plant-display"
+      "00000000504d530f"
     ],
     "x": 120,
     "y": 100,
     "wires": [
       [
-        "ui-values"
+        "00000000504d531f"
       ]
     ]
   },
   {
-    "id": "security-in",
+    "id": "00000000504d5311",
     "type": "mqtt in",
-    "z": "pms-security",
+    "z": "00000000504d5301",
     "name": "Broker events",
     "topic": "secmon/mosquitto/events",
     "qos": "1",
     "datatype": "auto",
-    "broker": "pms-broker",
+    "broker": "00000000504d5304",
     "nl": false,
     "rap": true,
     "rh": 0,
@@ -256,14 +256,14 @@
     "y": 100,
     "wires": [
       [
-        "normalize"
+        "00000000504d5312"
       ]
     ]
   },
   {
-    "id": "normalize",
+    "id": "00000000504d5312",
     "type": "function",
-    "z": "pms-security",
+    "z": "00000000504d5301",
     "name": "Normalize broker events",
     "func": "// Lab 7 - Gateway event normalization\n\nlet e = msg.payload;\n\n// Parse JSON if the incoming payload is a string\nif (typeof e === 'string') {\n    try {\n        e = JSON.parse(e);\n    } catch (err) {\n        node.warn('Invalid gateway JSON payload');\n        return null;\n    }\n}\n\n// Basic schema validation\nif (!e || typeof e !== 'object' || typeof e.type !== 'string' || !e.type.trim()) {\n    node.warn('Invalid gateway event schema');\n    return null;\n}\n\n// Common security event schema from Lab 7\nmsg.event = {\n    type: e.type,\n    source: String(e.src || e.host || 'unknown'),\n    identity: String(e.id || 'none'),\n    detail: String(e.raw || '')\n};\n\n// Preserve additional source metadata\nmsg.event_host = String(e.host || 'unknown');\nmsg.event_ts = Number.isFinite(e.ts) ? e.ts : Date.now() / 1000;\nmsg.ingested_at = Date.now();\nmsg.event_port = e.port || null;\n\nnode.status({\n    fill: 'green',\n    shape: 'dot',\n    text: msg.event.type + ' | ' + msg.event_host\n});\n\nreturn msg;",
     "outputs": 1,
@@ -275,16 +275,16 @@
     "y": 100,
     "wires": [
       [
-        "store-event",
-        "bruteforce",
-        "broker-deny"
+        "00000000504d5317",
+        "00000000504d5316",
+        "00000000504d5313"
       ]
     ]
   },
   {
-    "id": "broker-deny",
+    "id": "00000000504d5313",
     "type": "function",
-    "z": "pms-security",
+    "z": "00000000504d5301",
     "name": "MQTT denial alert",
     "func": "if(![\"mqtt_acl_deny\",\"mqtt_tls_fail\"].includes(msg.event?.type))return null;return {...msg,alert:{severity:\"high\",rule:msg.event.type,source:msg.event.identity===\"none\"?msg.event.source:msg.event.identity,detail:\"Broker rejected an operation\"}};",
     "outputs": 1,
@@ -296,30 +296,31 @@
     "y": 100,
     "wires": [
       [
-        "store-alert"
+        "00000000504d5318"
       ]
     ]
   },
   {
-    "id": "gateway-tail",
+    "id": "00000000504d5314",
     "type": "tail",
-    "z": "pms-security",
+    "z": "00000000504d5301",
     "name": "Gateway JSON access logs",
     "filetype": "text",
-    "split": true,
+    "split": "[\\r]{0,1}\\n",
     "filename": "/logs/gateway/onem2m.json",
     "x": 150,
     "y": 180,
     "wires": [
       [
-        "gateway-classify"
+        "00000000504d5315"
       ]
-    ]
+    ],
+    "inputs": 0
   },
   {
-    "id": "gateway-classify",
+    "id": "00000000504d5315",
     "type": "function",
-    "z": "pms-security",
+    "z": "00000000504d5301",
     "name": "Classify gateway denial",
     "func": "let e;try{e=typeof msg.payload===\"object\"&&!Buffer.isBuffer(msg.payload)?msg.payload:JSON.parse(msg.payload.toString());}catch{return null;}\nconst status=Number(e.status),rsc=String(e.rsc||\"\");\nif(status<400)return null;\nconst type=rsc===\"4103\"?\"cse_denied\":e.verify!==\"SUCCESS\"?\"tls_no_client_cert\":status===403?\"gateway_denied\":\"gateway_error\";\nmsg.event={type,source:String(e.src||\"gateway\"),identity:String(e.cn||\"none\"),detail:String(e.method||\"\")+\" \"+String(e.uri||\"\")+\" -> \"+status+\"/\"+rsc};\nmsg.event_ts=Date.parse(e.ts)/1000;\nmsg.alert={severity:\"high\",rule:type,source:msg.event.source,detail:msg.event.detail};return msg;",
     "outputs": 1,
@@ -331,16 +332,16 @@
     "y": 180,
     "wires": [
       [
-        "store-event",
-        "store-alert",
-        "bruteforce"
+        "00000000504d5317",
+        "00000000504d5318",
+        "00000000504d5316"
       ]
     ]
   },
   {
-    "id": "bruteforce",
+    "id": "00000000504d5316",
     "type": "function",
-    "z": "pms-security",
+    "z": "00000000504d5301",
     "name": "Authentication correlation",
     "func": "// Shared authentication failure correlation.\n\nconst FAIL = [\n    'mqtt_tls_fail',\n    'ssh_fail',\n    'ssh_invalid_user',\n    'tls_no_client_cert',\n    'cse_origin_mismatch',\n    'cse_denied', 'gateway_denied'\n];\n\nconst WINDOW_MS = 60000;\nconst THRESHOLD = 5;\n\nconst ev = msg.event;\nif (!ev || !FAIL.includes(ev.type)) return null;\n\nconst source = String(ev.source || 'unknown');\nconst namespace = msg.lab_test ? 'test:' : 'live:';\nconst key = namespace + source;\nconst now = Date.now();\n\nlet states = context.get('failure_states') || {};\n\n// Remove expired entries to limit memory growth.\nfor (const k of Object.keys(states)) {\n    states[k] = states[k].filter(t => now - t < WINDOW_MS);\n    if (states[k].length === 0) delete states[k];\n}\n\nif (msg.lab_test && msg.reset_test) {\n    delete states[key];\n}\n\nconst times = states[key] || [];\nconst previousCount = times.length;\ntimes.push(now);\n\nstates[key] = times;\ncontext.set('failure_states', states);\n\nnode.status({\n    fill: times.length >= THRESHOLD ? 'red' : 'yellow',\n    shape: 'dot',\n    text: source + ' | ' + times.length + ' failures/60s'\n});\n\n// Alert only when crossing the detection threshold.\nif (previousCount >= THRESHOLD || times.length < THRESHOLD) {\n    return null;\n}\n\nconst detail = (msg.lab_test ? '[SYNTHETIC TEST] ' : '') +\n    times.length + ' failures in 60 s (' + ev.type + ')';\n\nreturn {\n    alert: {\n        severity: 'high',\n        rule: 'auth-bruteforce',\n        source: source,\n        detail: detail\n    }\n};",
     "outputs": 1,
@@ -352,14 +353,14 @@
     "y": 260,
     "wires": [
       [
-        "store-alert"
+        "00000000504d5318"
       ]
     ]
   },
   {
-    "id": "store-event",
+    "id": "00000000504d5317",
     "type": "function",
-    "z": "pms-security",
+    "z": "00000000504d5301",
     "name": "Persist normalized event",
     "func": "if(!msg.event)return null;try{await global.get(\"pms\").event(msg.event,msg.event_ts);return msg;}catch(e){node.error(\"Event storage failed: \"+e.message);return null;}",
     "outputs": 1,
@@ -371,14 +372,14 @@
     "y": 180,
     "wires": [
       [
-        "event-debug"
+        "00000000504d5319"
       ]
     ]
   },
   {
-    "id": "store-alert",
+    "id": "00000000504d5318",
     "type": "function",
-    "z": "pms-security",
+    "z": "00000000504d5301",
     "name": "Persist security alert",
     "func": "if(!msg.alert)return null;try{await global.get(\"pms\").alert(msg.alert);return msg;}catch(e){node.error(\"Alert storage failed: \"+e.message);return null;}",
     "outputs": 1,
@@ -390,14 +391,14 @@
     "y": 320,
     "wires": [
       [
-        "alert-debug"
+        "00000000504d531a"
       ]
     ]
   },
   {
-    "id": "event-debug",
+    "id": "00000000504d5319",
     "type": "debug",
-    "z": "pms-security",
+    "z": "00000000504d5301",
     "name": "Security event",
     "active": true,
     "tosidebar": true,
@@ -408,9 +409,9 @@
     "wires": []
   },
   {
-    "id": "alert-debug",
+    "id": "00000000504d531a",
     "type": "debug",
-    "z": "pms-security",
+    "z": "00000000504d5301",
     "name": "Security alert",
     "active": true,
     "tosidebar": true,
@@ -421,9 +422,9 @@
     "wires": []
   },
   {
-    "id": "rate-tick",
+    "id": "00000000504d531b",
     "type": "inject",
-    "z": "pms-security",
+    "z": "00000000504d5301",
     "name": "30-second rate window",
     "props": [
       {
@@ -443,14 +444,14 @@
     "y": 460,
     "wires": [
       [
-        "count-rate"
+        "00000000504d531c"
       ]
     ]
   },
   {
-    "id": "count-rate",
+    "id": "00000000504d531c",
     "type": "function",
-    "z": "pms-security",
+    "z": "00000000504d5301",
     "name": "Count / offline detection",
     "func": "if(msg.topic===\"tick\"){\n const n=context.get(\"count\")||0;context.set(\"count\",0);\n const last=context.get(\"last\")||0;\n const now=Date.now();const started=context.get(\"started\")||now;context.set(\"started\",started);\n const offline=(last?now-last:now-started)>35000;\n const already=context.get(\"offline\")||false;context.set(\"offline\",offline);\n return [{payload:{device:\"plant01\",rate:n}},offline&&!already?{alert:{severity:\"high\",rule:\"device-offline\",source:\"plant01\",detail:\"No valid telemetry for >35 s\"}}:null];\n}\nif(!msg.plant)return null;\ncontext.set(\"count\",(context.get(\"count\")||0)+1);context.set(\"last\",Date.now());return null;",
     "outputs": 2,
@@ -462,18 +463,18 @@
     "y": 440,
     "wires": [
       [
-        "zscore",
-        "store-rate"
+        "00000000504d531d",
+        "00000000504d531e"
       ],
       [
-        "store-alert"
+        "00000000504d5318"
       ]
     ]
   },
   {
-    "id": "zscore",
+    "id": "00000000504d531d",
     "type": "function",
-    "z": "pms-security",
+    "z": "00000000504d5301",
     "name": "Statistical rate anomaly (Welford)",
     "func": "// Welford online statistical anomaly detection.\n\nconst p = msg.payload;\nif (!p || !p.device || !Number.isFinite(p.rate) || p.rate < 0) return null;\n\nconst device = String(p.device);\nconst x = p.rate;\nconst MIN_SAMPLES = 5;\nconst THRESHOLD = 3;\nconst STD_FLOOR = 1;\n\nconst key = (msg.lab_test ? 'test:' : 'live:') + device;\nconst states = context.get('states') || {};\n\nlet s = states[key] || {n:0, mean:0, m2:0};\n\nif (msg.reset_baseline) s = {n:0, mean:0, m2:0};\n\n// Compare against the previous baseline before learning the new sample.\nif (s.n >= MIN_SAMPLES) {\n    const variance = s.m2 / (s.n - 1);\n    const sd = Math.max(Math.sqrt(Math.max(variance, 0)), STD_FLOOR);\n    const z = (x - s.mean) / sd;\n\n    if (Math.abs(z) >= THRESHOLD) {\n        node.status({fill:'red', shape:'dot', text:device + ' | Z=' + z.toFixed(2)});\n\n        // Do not contaminate the baseline with detected anomalies.\n        states[key] = s;\n        context.set('states', states);\n\n        return {\n            alert: {\n                severity: 'high',\n                rule: 'rate-anomaly',\n                source: device,\n                detail: (msg.lab_test ? '[SYNTHETIC TEST] ' : '') + 'rate=' + x + ', mean=' + s.mean.toFixed(2) + ', sd=' + sd.toFixed(2) + ', z=' + z.toFixed(2)\n            }\n        };\n    }\n}\n\n// Update Welford running statistics.\ns.n += 1;\nconst delta = x - s.mean;\ns.mean += delta / s.n;\ns.m2 += delta * (x - s.mean);\n\nstates[key] = s;\ncontext.set('states', states);\n\nnode.status({fill:s.n < MIN_SAMPLES ? 'yellow' : 'green', shape:'dot', text:device + ' | baseline n=' + s.n + ' | mean=' + s.mean.toFixed(2)});\n\nreturn null;",
     "outputs": 1,
@@ -485,14 +486,14 @@
     "y": 420,
     "wires": [
       [
-        "store-alert"
+        "00000000504d5318"
       ]
     ]
   },
   {
-    "id": "store-rate",
+    "id": "00000000504d531e",
     "type": "function",
-    "z": "pms-security",
+    "z": "00000000504d5301",
     "name": "Persist message rate",
     "func": "try{await global.get(\"pms\").rate(msg.payload);return null;}catch(e){node.error(\"Rate write failed: \"+e.message);return null;}",
     "outputs": 1,
@@ -507,9 +508,9 @@
     ]
   },
   {
-    "id": "ui-values",
+    "id": "00000000504d531f",
     "type": "function",
-    "z": "pms-ui",
+    "z": "00000000504d5302",
     "name": "Plant status",
     "func": "const p=msg.plant;return [{payload:p.soil_moisture},{payload:p.pump_status?\"ON\":\"OFF\"},{payload:new Date(p.ts*1000).toISOString()}];",
     "outputs": 3,
@@ -521,18 +522,18 @@
     "y": 100,
     "wires": [
       [
-        "ui-gauge"
+        "00000000504d5324"
       ],
       [
-        "ui-pump"
+        "00000000504d5325"
       ],
       [
-        "ui-time"
+        "00000000504d5326"
       ]
     ]
   },
   {
-    "id": "ui-base",
+    "id": "00000000504d5320",
     "type": "ui-base",
     "name": "Plant Monitoring",
     "path": "/dashboard",
@@ -548,7 +549,7 @@
     "showDisconnectNotification": true
   },
   {
-    "id": "ui-theme",
+    "id": "00000000504d5321",
     "type": "ui-theme",
     "name": "PMS theme",
     "colors": {
@@ -567,14 +568,14 @@
     }
   },
   {
-    "id": "ui-page",
+    "id": "00000000504d5322",
     "type": "ui-page",
     "name": "Plant Status",
-    "ui": "ui-base",
+    "ui": "00000000504d5320",
     "path": "/plant",
     "icon": "home",
     "layout": "grid",
-    "theme": "ui-theme",
+    "theme": "00000000504d5321",
     "order": 1,
     "className": "",
     "visible": true,
@@ -598,10 +599,10 @@
     ]
   },
   {
-    "id": "ui-group",
+    "id": "00000000504d5323",
     "type": "ui-group",
     "name": "plant01",
-    "page": "ui-page",
+    "page": "00000000504d5322",
     "width": "6",
     "height": "1",
     "order": 1,
@@ -612,11 +613,11 @@
     "groupType": "default"
   },
   {
-    "id": "ui-gauge",
+    "id": "00000000504d5324",
     "type": "ui-gauge",
-    "z": "pms-ui",
+    "z": "00000000504d5302",
     "name": "Soil moisture",
-    "group": "ui-group",
+    "group": "00000000504d5323",
     "order": 1,
     "width": "6",
     "height": "4",
@@ -645,10 +646,10 @@
     "wires": []
   },
   {
-    "id": "ui-pump",
+    "id": "00000000504d5325",
     "type": "ui-text",
-    "z": "pms-ui",
-    "group": "ui-group",
+    "z": "00000000504d5302",
+    "group": "00000000504d5323",
     "order": 2,
     "width": "3",
     "height": "1",
@@ -661,10 +662,10 @@
     "wires": []
   },
   {
-    "id": "ui-time",
+    "id": "00000000504d5326",
     "type": "ui-text",
-    "z": "pms-ui",
-    "group": "ui-group",
+    "z": "00000000504d5302",
+    "group": "00000000504d5323",
     "order": 3,
     "width": "6",
     "height": "1",

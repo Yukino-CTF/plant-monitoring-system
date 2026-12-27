@@ -47,3 +47,6 @@ Mobius returns short resource identifiers in API ri fields, while validate_acpi 
 
 ## G5 Node-RED startup flow selection
 The default image entrypoint selected /data/flows.json despite settings.js. Compose now explicitly sets FLOWS=/opt/pms/flows.json to select the committed read-only application. Recreate only nodered after pulling: docker compose up -d --no-deps --force-recreate nodered. Verify logs show /opt/pms/flows.json, flows started and MQTT connection. If unknown nodes or TLS errors appear, diagnose before proceeding. This release uses repository-managed flows; changes should be made in Git rather than deploying edits onto the read-only mount.
+
+## G5 Node-RED config node and tail fixes
+Use unique opaque IDs rather than IDs identical to node types, avoiding config dependency self-references. All wiring, link, catch scope and config references are remapped. The gateway tail node uses the original Lab 7 string delimiter `[\\r]{0,1}\\n` instead of a boolean. Pull then recreate only nodered. Confirm no circular dependency, group or tail errors; verify MQTT and real log events before proceeding.
