@@ -27,6 +27,8 @@ services:
     ports:
       - "127.0.0.1:${PMS_NODE_RED_PORT:-1880}:1880"
     environment:
+      # Official Node-RED image passes FLOWS to the runtime as a CLI argument.
+      FLOWS: /opt/pms/flows.json
       NODE_RED_ADMIN_USER: ${NODE_RED_ADMIN_USER:?required}
       NODE_RED_ADMIN_HASH: ${NODE_RED_ADMIN_HASH:?required}
       NODE_RED_CREDENTIAL_SECRET: ${NODE_RED_CREDENTIAL_SECRET:?required}

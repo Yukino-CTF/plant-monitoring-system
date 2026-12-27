@@ -44,3 +44,6 @@ The bootstrap superuser origin is 46 characters, but the original SQL schema use
 
 ## G5 ACP readback compatibility
 Mobius returns short resource identifiers in API ri fields, while validate_acpi stores structured paths. Provisioning now accepts only the exact expected policy in either representation, verifies one persisted attachment and the intended creator, checks the full expected privileges, and performs authorized/unauthorized reads. Existing resources are preserved; unexpected policies fail closed. A successful read test is not a substitute for later create/update/delete and gateway tests. Pull the branch and resume start.py without resetting volumes or credentials.
+
+## G5 Node-RED startup flow selection
+The default image entrypoint selected /data/flows.json despite settings.js. Compose now explicitly sets FLOWS=/opt/pms/flows.json to select the committed read-only application. Recreate only nodered after pulling: docker compose up -d --no-deps --force-recreate nodered. Verify logs show /opt/pms/flows.json, flows started and MQTT connection. If unknown nodes or TLS errors appear, diagnose before proceeding. This release uses repository-managed flows; changes should be made in Git rather than deploying edits onto the read-only mount.
