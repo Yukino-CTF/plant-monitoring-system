@@ -20,8 +20,9 @@ ROOT = Path(__file__).resolve().parents[1]
 LAB = ROOT
 EVIDENCE = ROOT / 'local' / 'grafana-evidence'
 BACKUP = ROOT / 'local' / 'grafana-backup'
-GRAFANA = os.getenv('PMS_GRAFANA_URL', 'http://127.0.0.1:13001')
-INFLUX = os.getenv('PMS_INFLUX_URL', 'http://127.0.0.1:8086')
+LOCAL_ENV = dict(x.split('=',1) for x in (ROOT/'.env').read_text().splitlines() if '=' in x and not x.startswith('#')) if (ROOT/'.env').exists() else {}
+GRAFANA = os.getenv('PMS_GRAFANA_URL', 'http://127.0.0.1:'+LOCAL_ENV.get('PMS_GRAFANA_PORT','13001'))
+INFLUX = os.getenv('PMS_INFLUX_URL', 'http://127.0.0.1:'+LOCAL_ENV.get('PMS_INFLUX_PORT','18086'))
 DS_URL = 'http://influxdb:8086'
 ORG = 'grp3'
 BUCKET = 'security'
@@ -30,7 +31,7 @@ DS_NAME = 'PMS - Security InfluxDB'
 DS_UID = 'pms-security-influxdb'
 DASH_UID = 'pms-iot-security-centre'
 DASH_TITLE = 'PMS IoT Security Centre'
-TOKEN_NAME = 'lab7-grafana-reader-scoped'
+TOKEN_NAME = 'pms-grafana-reader-scoped'
 
 class LabError(Exception):
     pass

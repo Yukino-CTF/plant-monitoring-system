@@ -55,7 +55,6 @@ services:
     volumes:
       - ./gateway/default.conf:/etc/nginx/conf.d/default.conf:ro
       - ./pki/gateway:/etc/nginx/pki:ro
-      - ./pki/gateway/identity.conf:/etc/nginx/pki/identity.conf:ro
       - gateway_logs:/var/log/pms
     networks:
       - app_net
@@ -64,6 +63,7 @@ services:
   mobius:
     build: ./mobius
     restart: unless-stopped
+    cpus: 2
     environment:
       MYSQL_HOST: mysql
       MYSQL_USER: ${MYSQL_USER:?required}

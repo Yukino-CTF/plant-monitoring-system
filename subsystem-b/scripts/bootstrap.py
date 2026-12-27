@@ -122,8 +122,8 @@ def init(hosts):
          "PMS_INFLUX_WRITE_TOKEN":"NOT_PROVISIONED","GRAFANA_PASSWORD":token(),
          "NODE_RED_ADMIN_USER":"secadmin","NODE_RED_ADMIN_HASH":"'"+bcrypt.hashpw(admin_password.encode(),bcrypt.gensalt()).decode()+"'",
          "NODE_RED_CREDENTIAL_SECRET":token(),"PMS_AE_ORIGIN":"Cpms"+secrets.token_hex(8),
-         "PMS_MQTT_BIND":"127.0.0.1","PMS_MQTT_PORT":"8883","PMS_NODE_RED_PORT":"1880",
-         "PMS_INFLUX_PORT":"8086","PMS_GRAFANA_PORT":"13001"}
+         "PMS_MQTT_BIND":"127.0.0.1","PMS_MQTT_PORT":"18883","PMS_NODE_RED_PORT":"11880",
+         "PMS_INFLUX_PORT":"18086","PMS_GRAFANA_PORT":"13001"}
     write(ROOT/".env","\n".join(f"{k}={v}" for k,v in env.items())+"\n")
     write(LOCAL/"node-red-login.txt",f"secadmin\n{admin_password}\n")
     conf={"db":"mysql","dbpass":env["MYSQL_PASSWORD"],"cseBase":"Mobius","cseId":"/Mobius2",

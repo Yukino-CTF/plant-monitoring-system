@@ -1,0 +1,13 @@
+requirement,control,test,evidence,status
+REQ-B01,MQTT mutual TLS,V2/SEC-01/02,TLS logs,PENDING
+REQ-B02,Topic ACL,V4/SEC-04/05,MQTT PUBACK and broker logs,PENDING
+REQ-B03,Schema validation,V3/V4,Valid and invalid payload fixtures and logs,PENDING
+REQ-B04,Gateway mTLS and origin mapping,V2/V4,HTTP status and gateway JSON logs,PENDING
+REQ-B05,oneM2M ACP,V4,HTTP and RSC codes,PENDING
+REQ-B06,Network isolation,V4,Network inspect and negative access test,PENDING
+REQ-B07,Scoped monitoring access,V4,Token denial and viewer tests,PENDING
+REQ-B08,Multi-layer event monitoring,V5,Broker and gateway event records,PENDING
+REQ-B09,Statistical detection,V5,Rate baseline and anomaly timestamps,PENDING
+REQ-B10,Detection latency under 60 seconds,V5,Measured event and alert timestamps,PENDING
+REQ-B11,Certificate revocation and recovery,V6,Rehearsal log and reconnect evidence,PENDING
+REQ-B12,Portable deployment,V7,Second host and restart evidence,PENDING
