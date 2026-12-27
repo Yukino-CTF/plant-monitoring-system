@@ -50,3 +50,6 @@ The default image entrypoint selected /data/flows.json despite settings.js. Comp
 
 ## G5 Node-RED config node and tail fixes
 Use unique opaque IDs rather than IDs identical to node types, avoiding config dependency self-references. All wiring, link, catch scope and config references are remapped. The gateway tail node uses the original Lab 7 string delimiter `[\\r]{0,1}\\n` instead of a boolean. Pull then recreate only nodered. Confirm no circular dependency, group or tail errors; verify MQTT and real log events before proceeding.
+
+## G9 validation diagnostics
+The validation runner reads Python sources as bytes (preserves encoding declarations/BOM), separates latest CIN retrieval from cross-store correlation, handles object or JSON string content, and queries Influx field types separately. Writer denial requires exact active bucket-write authorization and a nonempty admin positive control; unexpected responses or readable protected rows fail. Missing-cert check uses TLS 1.2 handshake with a valid-cert positive control; no timeout is accepted as denial. Output now includes sanitized failure details. Retest locally; earlier results remain evidence and are not rewritten.

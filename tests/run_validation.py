@@ -1,6 +1,6 @@
 """Read-only health/functional checks plus opt-in controlled local negative probes.
 Results are evidence only when actually executed; no fabricated PASS."""
-import argparse, ast, csv, datetime, json, os, ssl, subprocess, sys, time
+import argparse, ast, csv, datetime, json, os, socket, ssl, subprocess, sys, time
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 B=ROOT/"subsystem-b"
@@ -10,8 +10,13 @@ def check(gate,name,fn):
         detail=fn()
         results.append(dict(gate=gate,test=name,result="PASS",detail=str(detail or "")))
     except Exception as e:
-        results.append(dict(gate=gate,test=name,result="FAIL",detail=type(e).__name__))
-    print(results[-1]["result"],gate,name)
+        detail=type(e).__name__
+        if isinstance(e, AssertionError):
+            detail += ": " + str(e)
+        elif isinstance(e, SyntaxError):
+            detail += f": {Path(e.filename or 'unknown').name}:{e.lineno} {e.msg}"
+        results.append(dict(gate=gate,test=name,result="FAIL",detail=detail))
+    print(results[-1]["result"],gate,name,(" — "+results[-1]["detail"]) if results[-1]["detail"] else "")
 def pending(gate,name,detail):
     results.append(dict(gate=gate,test=name,result="NOT_RUN",detail=detail));print("NOT_RUN",gate,name)
 def need(cond,msg="assertion failed"):
@@ -19,7 +24,7 @@ def need(cond,msg="assertion failed"):
 def static():
     def py():
         paths=list((B/"scripts").glob("*.py"))+list((B/"simulator").glob("*.py"))+list((B/"logshipper").glob("*.py"))+[Path(__file__)]
-        for p in paths:ast.parse(p.read_text(encoding="utf-8"),filename=str(p))
+        for p in paths:ast.parse(p.read_bytes(),filename=str(p))
         return str(len(paths))+" Python files parse"
     check("STATIC","Python syntax",py)
     def flows():
@@ -64,28 +69,60 @@ def runtime(negative):
         r=requests.get(url,timeout=8);need(r.status_code==200);return "HTTP 200"
     check("V1","Influx health",lambda:getok(influx+"/health"))
     check("V1","Grafana health",lambda:getok(graf+"/api/health"))
+    def flux(query,token):
+        return requests.post(influx+"/api/v2/query",params={"org":"grp3"},
+             headers={"Authorization":"Token "+token,"Accept":"application/csv","Content-Type":"application/vnd.flux"},data=query,timeout=12)
+    def csv_rows(raw):
+        reader=csv.reader(raw.splitlines());header=None;rows=[]
+        for row in reader:
+            if not row or not any(row):header=None;continue
+            if row[0].startswith("#"):continue
+            if "error" in row and "reference" in row:
+                raise AssertionError("Flux returned an error table")
+            if "_value" in row and ("_field" in row or "table" in row):
+                header=row;continue
+            if header and len(row)==len(header):rows.append(dict(zip(header,row)))
+        return rows
     def authquery(query):
-        r=requests.post(influx+"/api/v2/query",params={"org":"grp3"},
-             headers={"Authorization":"Token "+env["INFLUX_TOKEN"],"Accept":"application/csv","Content-Type":"application/vnd.flux"},data=query,timeout=12)
-        need(r.status_code==200);return r.text
+        r=flux(query,env["INFLUX_TOKEN"])
+        need(r.status_code==200,f"admin Flux HTTP {r.status_code}")
+        return r.text
     def query_rows(measurement,field):
         text=authquery('from(bucket:"security") |> range(start:-5m) |> filter(fn:(r)=>r._measurement=="'+measurement+'" and r._field=="'+field+'") |> last()')
-        rows=list(csv.DictReader(l for l in text.splitlines() if l and not l.startswith("#")))
-        return [r for r in rows if r.get("_value") is not None and r.get("_value")!="_value"]
+        return [r for r in csv_rows(text) if r.get("_value") is not None]
     def latest():
-        script="""const fs=require('fs'),https=require('https'),crypto=require('crypto');let r=https.get('https://gateway:8443/Mobius/plant01/telemetry/la',{ca:fs.readFileSync('/pki/ca.crt'),cert:fs.readFileSync('/pki/nodered.crt'),key:fs.readFileSync('/pki/nodered.key'),headers:{'X-M2M-Origin':process.env.PMS_AE_ORIGIN,'X-M2M-RI':crypto.randomUUID(),'X-M2M-RVI':'3'}},res=>{let s='';res.on('data',x=>s+=x);res.on('end',()=>{if(res.statusCode!==200||res.headers['x-m2m-rsc']!=='2000')process.exit(1);console.log(JSON.stringify(JSON.parse(JSON.parse(s)['m2m:cin'].con)));});});r.on('error',()=>process.exit(1));r.setTimeout(8000,()=>r.destroy());"""
-        p=json.loads(compose("exec","-T","nodered","node","-e",script));need(p["device"]=="plant01");need(abs(time.time()-p["ts"])<120)
+        script="""const fs=require('fs'),https=require('https'),crypto=require('crypto');const r=https.get('https://gateway:8443/Mobius/plant01/telemetry/la',{ca:fs.readFileSync('/pki/ca.crt'),cert:fs.readFileSync('/pki/nodered.crt'),key:fs.readFileSync('/pki/nodered.key'),headers:{'X-M2M-Origin':process.env.PMS_AE_ORIGIN,'X-M2M-RI':crypto.randomUUID(),'X-M2M-RVI':'3'}},res=>{let s='';res.on('data',x=>s+=x);res.on('end',()=>{const status=res.statusCode,rsc=String(res.headers['x-m2m-rsc']||'');if(status!==200||rsc!=='2000'){console.log(JSON.stringify({status,rsc}));return;}try{let con=JSON.parse(s)['m2m:cin'].con;for(let i=0;i<2&&typeof con==='string';i++)con=JSON.parse(con);console.log(JSON.stringify({status,rsc,plant:{device:con.device,ts:con.ts,soil_moisture:con.soil_moisture,pump_status:con.pump_status}}));}catch{console.log(JSON.stringify({status,rsc,decode_error:true}));}});});r.on('error',e=>console.log(JSON.stringify({transport_error:String(e.code||'ERROR')})));r.setTimeout(8000,()=>r.destroy());"""
+        res=json.loads(compose("exec","-T","nodered","node","-e",script))
+        if res.get("transport_error"):raise AssertionError("gateway transport failed")
+        status=res.get("status");rsc=res.get("rsc")
+        need(status==200 and rsc=="2000",f"latest retrieval HTTP {status if isinstance(status,int) else 'unknown'}, RSC {rsc if str(rsc).isdigit() else 'unknown'}")
+        need(not res.get("decode_error"),"CIN content decode failed")
+        p=res.get("plant",{})
+        need(p.get("device")=="plant01","unexpected device")
+        need(isinstance(p.get("ts"),int) and abs(time.time()-p["ts"])<120,"missing or stale device timestamp")
+        need(type(p.get("pump_status")) is bool and isinstance(p.get("soil_moisture"),(int,float)),"unexpected telemetry field types")
         return p
+    latest_record={}
+    def retrieve():
+        latest_record.update(latest())
+        return "HTTP 200/RSC 2000; fresh CIN decoded"
+    check("V2/V3","mTLS latest retrieval",retrieve)
     def end_to_end():
-        p=latest()
-        # Match the same device timestamp, not an arbitrary last row.
-        query='from(bucket:"security") |> range(start:-5m) |> filter(fn:(r)=>r._measurement=="plant_telemetry" and r.device=="plant01") |> pivot(rowKey:["_time"],columnKey:["_field"],valueColumn:"_value")'
-        raw=authquery(query)
-        rows=list(csv.DictReader(l for l in raw.splitlines() if l and not l.startswith("#")))
-        match=[r for r in rows if r.get("device_ts")==str(p["ts"]) and r.get("soil_moisture") and r.get("pump_status")]
-        need(any(abs(float(r["soil_moisture"])-p["soil_moisture"])<.0001 and (r["pump_status"].lower()=="true")==p["pump_status"] for r in match))
-        return "matching recent device timestamp, moisture and pump status in Mobius and InfluxDB"
-    check("V2/V3","mTLS latest retrieval and matched telemetry",end_to_end)
+        need(bool(latest_record),"latest retrieval did not pass")
+        p=latest_record
+        base='from(bucket:"security") |> range(start:-5m) |> filter(fn:(r)=>r._measurement=="plant_telemetry" and r.device=="plant01")'
+        for attempt in range(4):
+            by={}
+            for name in ("device_ts","soil_moisture","pump_status"):
+                rows=csv_rows(authquery(base+' |> filter(fn:(r)=>r._field=="'+name+'")'))
+                by[name]={r["_time"]:r["_value"] for r in rows if r.get("_time") and r.get("_value") is not None}
+            for t,v in by["device_ts"].items():
+                if v!=str(p["ts"]) or t not in by["soil_moisture"] or t not in by["pump_status"]:continue
+                if abs(float(by["soil_moisture"][t])-p["soil_moisture"])<.0001 and by["pump_status"][t].lower()==str(p["pump_status"]).lower():
+                    return "matching device timestamp, moisture and pump state in both stores; device_ts="+str(p["ts"])
+            if attempt<3:time.sleep(1)
+        raise AssertionError("no matching timestamp and field values in InfluxDB")
+    check("V3","Correlated Mobius and InfluxDB telemetry",end_to_end)
     def ds():
         r=requests.get(graf+"/api/datasources/uid/pms-security-influxdb",auth=("secadmin",env["GRAFANA_PASSWORD"]),timeout=8)
         need(r.status_code==200);need(r.json()["url"]=="http://influxdb:8086")
@@ -97,8 +134,36 @@ def runtime(negative):
         r=requests.get(nr+"/dashboard/plant",timeout=8,allow_redirects=False);need(r.status_code==401);return "anonymous HTTP 401"
     check("V4","Plant dashboard anonymous denial",unauth)
     def writer():
-        r=requests.post(influx+"/api/v2/query",params={"org":"grp3"},headers={"Authorization":"Token "+env["PMS_INFLUX_WRITE_TOKEN"],"Content-Type":"application/vnd.flux"},data='from(bucket:"security") |> range(start:-1m)',timeout=10)
-        need(r.status_code in (401,403));return "writer cannot query"
+        hdr={"Authorization":"Token "+env["INFLUX_TOKEN"]}
+        orgs=requests.get(influx+"/api/v2/orgs",params={"org":"grp3"},headers=hdr,timeout=10)
+        need(orgs.status_code==200,"cannot inspect org")
+        org=orgs.json()["orgs"][0]["id"]
+        buckets=requests.get(influx+"/api/v2/buckets",params={"orgID":org,"name":"security"},headers=hdr,timeout=10)
+        need(buckets.status_code==200,"cannot inspect bucket")
+        bucket=buckets.json()["buckets"][0]["id"]
+        a=requests.get(influx+"/api/v2/authorizations",params={"orgID":org},headers=hdr,timeout=10)
+        need(a.status_code==200,"cannot inspect authorization metadata")
+        matches=[x for x in a.json().get("authorizations",[]) if x.get("token")==env["PMS_INFLUX_WRITE_TOKEN"]]
+        need(len(matches)==1,"cannot identify exact writer authorization")
+        auth=matches[0];permissions=auth.get("permissions",[])
+        need(auth.get("status")=="active" and len(permissions)==1,"writer not active or has unexpected permissions")
+        perm=permissions[0];resource=perm.get("resource",{})
+        need(perm.get("action")=="write" and resource.get("type")=="buckets" and resource.get("id")==bucket,"writer not limited to expected bucket write")
+        query='from(bucket:"security") |> range(start:-5m) |> filter(fn:(r)=>r._measurement=="plant_telemetry" and r._field=="soil_moisture") |> last()'
+        need(bool(csv_rows(authquery(query))),"positive control has no recent plant data")
+        r=flux(query,env["PMS_INFLUX_WRITE_TOKEN"])
+        if r.status_code in (401,403):return f"exact write-only scope; read rejected HTTP {r.status_code}"
+        if r.status_code==200:
+            try:rows=csv_rows(r.text)
+            except AssertionError:
+                need(any(s in r.text.lower() for s in ("unauthorized","not authorized","permission denied","forbidden")),"unexpected Flux error")
+                return "exact write-only scope; explicit query authorization error"
+            need(not rows,"writer unexpectedly read protected telemetry")
+            need(not r.text.strip() or "table" in r.text or "#datatype" in r.text,"unexpected response, not identifiable CSV")
+            return "exact write-only scope; HTTP 200 but no protected rows visible (admin positive control nonempty)"
+        if r.status_code==400 and any(s in r.text.lower() for s in ("unauthorized","not authorized","permission denied","forbidden")):
+            return "exact write-only scope; explicit authorization error HTTP 400"
+        raise AssertionError(f"unexpected writer query HTTP {r.status_code}")
     check("V4","Scoped writer denial",writer)
     def broker_probe(cert=True,topic=None,payload=None):
         import paho.mqtt.client as mqtt
@@ -125,7 +190,29 @@ def runtime(negative):
             need(broker_probe().get("accepted") is True);return "valid cert accepted"
         check("V4","MQTT valid certificate",positive)
         def no_cert():
-            s=broker_probe(False);need(s.get("tls_rejected") or s.get("accepted") is False);return "no-cert rejected"
+            # TLS 1.2 forces certificate rejection during the handshake;
+            # prove the same endpoint/protocol succeeds with a valid client first.
+            def tls_context(with_cert):
+                ctx=ssl.create_default_context(cafile=str(B/"pki/plant01/ca.crt"))
+                ctx.minimum_version=ssl.TLSVersion.TLSv1_2
+                ctx.maximum_version=ssl.TLSVersion.TLSv1_2
+                if with_cert:
+                    ctx.load_cert_chain(str(B/"pki/plant01/plant01.crt"),str(B/"pki/plant01/plant01.key"))
+                return ctx
+            addr=("127.0.0.1",int(env["PMS_MQTT_PORT"]))
+            try:
+                with socket.create_connection(addr,timeout=8) as sock:
+                    with tls_context(True).wrap_socket(sock,server_hostname="127.0.0.1"):pass
+            except (OSError,ssl.SSLError):
+                raise AssertionError("valid TLS 1.2 positive control failed")
+            try:
+                with socket.create_connection(addr,timeout=8) as sock:
+                    with tls_context(False).wrap_socket(sock,server_hostname="127.0.0.1"):pass
+            except ssl.SSLError as e:
+                reason=str(e.reason or "")
+                need("ALERT" in reason and any(x in reason for x in ("HANDSHAKE_FAILURE","CERTIFICATE_REQUIRED","BAD_CERTIFICATE","UNKNOWN_CA")),"unexpected TLS failure reason")
+                return "valid TLS 1.2 handshake succeeded; missing cert rejected: "+reason
+            raise AssertionError("missing-cert TLS 1.2 handshake was not explicitly rejected")
         check("V4","MQTT missing certificate",no_cert)
         def acl():
             s=broker_probe(True,"campus/pms-test-denied/telemetry");need(s.get("pub_denied") is True);return "MQTT v5 PUBACK denied"
@@ -137,7 +224,7 @@ def runtime(negative):
             query='from(bucket:"security") |> range(start: '+datetime.datetime.fromtimestamp(start,datetime.timezone.utc).isoformat().replace("+00:00","Z")+' ) |> filter(fn:(r)=>r._measurement=="alerts" and r.rule=="invalid-telemetry" and r._field=="count")'
             while time.time()-start<60:
                 raw=authquery(query)
-                rows=list(csv.DictReader(l for l in raw.splitlines() if l and not l.startswith("#")))
+                rows=csv_rows(raw)
                 if any(r.get("_value")=="1" for r in rows):return "alert observed after %.2f s"%(time.time()-start)
                 time.sleep(1)
             raise AssertionError("alert not observed")
