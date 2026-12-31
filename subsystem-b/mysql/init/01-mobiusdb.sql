@@ -48,8 +48,8 @@ CREATE TABLE `acp_audit` (
   `op` varchar(16) NOT NULL,
   `ri` varchar(200) CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
   `ty` int unsigned NOT NULL,
-  `origin` varchar(45) DEFAULT NULL,
-  `cr` varchar(45) CHARACTER SET utf8 COLLATE utf8_bin DEFAULT NULL,
+  `origin` varchar(200) DEFAULT NULL,
+  `cr` varchar(200) CHARACTER SET utf8 COLLATE utf8_bin DEFAULT NULL,
   `before_val` text,
   `after_val` text,
   PRIMARY KEY (`id`),
@@ -116,7 +116,7 @@ CREATE TABLE `cin` (
   `pi` varchar(200) CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
   `ri` varchar(200) CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
   `cs` int NOT NULL,
-  `cr` varchar(45) CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
+  `cr` varchar(200) CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
   `cnf` varchar(45) NOT NULL,
   `or` varchar(45) NOT NULL,
   `con` longtext NOT NULL,
@@ -136,7 +136,7 @@ DROP TABLE IF EXISTS `cnt`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `cnt` (
   `ri` varchar(200) CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
-  `cr` varchar(45) CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
+  `cr` varchar(200) CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
   `mni` bigint unsigned NOT NULL,
   `mbs` bigint unsigned NOT NULL,
   `mia` int unsigned NOT NULL,
@@ -234,7 +234,7 @@ CREATE TABLE `fcnt` (
   `green` varchar(45) COLLATE utf8_bin DEFAULT NULL,
   `blue` varchar(45) COLLATE utf8_bin DEFAULT NULL,
   `brigs` varchar(45) COLLATE utf8_bin DEFAULT NULL,
-  `cr` varchar(45) COLLATE utf8_bin DEFAULT NULL,
+  `cr` varchar(200) COLLATE utf8_bin DEFAULT NULL,
   PRIMARY KEY (`ri`),
   UNIQUE KEY `ri_UNIQUE` (`ri`),
   CONSTRAINT `fcnt_ri` FOREIGN KEY (`ri`) REFERENCES `lookup` (`ri`) ON DELETE CASCADE ON UPDATE CASCADE
@@ -250,7 +250,7 @@ DROP TABLE IF EXISTS `grp`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `grp` (
   `ri` varchar(200) CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
-  `cr` varchar(45) CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
+  `cr` varchar(200) CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
   `mt` varchar(45) NOT NULL,
   `cnm` varchar(45) NOT NULL,
   `mnm` varchar(45) NOT NULL,
@@ -298,7 +298,7 @@ CREATE TABLE `lcp` (
   `loi` varchar(45) NOT NULL,
   `lon` varchar(45) NOT NULL,
   `lost` varchar(45) NOT NULL,
-  `cr` varchar(45) CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
+  `cr` varchar(200) CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
   PRIMARY KEY (`ri`),
   UNIQUE KEY `ri_UNIQUE` (`ri`),
   CONSTRAINT `lcp_ri` FOREIGN KEY (`ri`) REFERENCES `lookup` (`ri`) ON DELETE CASCADE ON UPDATE CASCADE
@@ -386,7 +386,7 @@ CREATE TABLE `mgo` (
   `dis` varchar(45) DEFAULT NULL,
   `rbo` varchar(45) DEFAULT NULL,
   `far` varchar(45) DEFAULT NULL,
-  `cr` varchar(45) CHARACTER SET utf8 COLLATE utf8_bin DEFAULT NULL,
+  `cr` varchar(200) CHARACTER SET utf8 COLLATE utf8_bin DEFAULT NULL,
   PRIMARY KEY (`ri`),
   UNIQUE KEY `ri_UNIQUE` (`ri`),
   CONSTRAINT `mgo_ri` FOREIGN KEY (`ri`) REFERENCES `lookup` (`ri`) ON DELETE CASCADE ON UPDATE CASCADE
@@ -408,7 +408,7 @@ CREATE TABLE `mms` (
   `asd` varchar(45) DEFAULT NULL,
   `osd` varchar(45) DEFAULT NULL,
   `sst` varchar(45) DEFAULT NULL,
-  `cr` varchar(45) CHARACTER SET utf8 COLLATE utf8_bin DEFAULT NULL,
+  `cr` varchar(200) CHARACTER SET utf8 COLLATE utf8_bin DEFAULT NULL,
   PRIMARY KEY (`ri`),
   UNIQUE KEY `ri_UNIQUE` (`ri`),
   CONSTRAINT `mms_ri` FOREIGN KEY (`ri`) REFERENCES `lookup` (`ri`) ON DELETE CASCADE ON UPDATE CASCADE
@@ -427,7 +427,7 @@ CREATE TABLE `nod` (
   `ni` varchar(45) NOT NULL,
   `hcl` varchar(45) DEFAULT NULL,
   `mgca` varchar(45) DEFAULT NULL,
-  `cr` varchar(45) CHARACTER SET utf8 COLLATE utf8_bin DEFAULT NULL,
+  `cr` varchar(200) CHARACTER SET utf8 COLLATE utf8_bin DEFAULT NULL,
   PRIMARY KEY (`ri`),
   UNIQUE KEY `ri_UNIQUE` (`ri`),
   CONSTRAINT `nod_ri` FOREIGN KEY (`ri`) REFERENCES `lookup` (`ri`) ON DELETE CASCADE ON UPDATE CASCADE
@@ -490,7 +490,7 @@ DROP TABLE IF EXISTS `smd`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `smd` (
   `ri` varchar(200) CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
-  `cr` varchar(45) CHARACTER SET utf8 COLLATE utf8_bin DEFAULT NULL,
+  `cr` varchar(200) CHARACTER SET utf8 COLLATE utf8_bin DEFAULT NULL,
   `dsp` longtext,
   `or` mediumtext,
   `soe` varchar(200) DEFAULT NULL,
@@ -542,7 +542,7 @@ CREATE TABLE `sub` (
   `ln` varchar(45) DEFAULT NULL,
   `nct` varchar(45) DEFAULT NULL,
   `nec` varchar(45) DEFAULT NULL,
-  `cr` varchar(45) CHARACTER SET utf8 COLLATE utf8_bin DEFAULT NULL,
+  `cr` varchar(200) CHARACTER SET utf8 COLLATE utf8_bin DEFAULT NULL,
   `su` varchar(45) DEFAULT NULL,
   PRIMARY KEY (`ri`),
   UNIQUE KEY `resourceid_UNIQUE` (`ri`),

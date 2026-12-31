@@ -43,3 +43,14 @@ Thumbs.db
 .DS_Store
 .vscode/
 .idea/
+# Local provisioning and exported credentials
+subsystem-b/local/
+subsystem-b/pki/
+!subsystem-b/pki/
+subsystem-b/pki/*
+!subsystem-b/pki/README.md
+subsystem-b/mobius/configuration/*
+!subsystem-b/mobius/configuration/.gitkeep
+.venv/
+__pycache__/
+*.pyc

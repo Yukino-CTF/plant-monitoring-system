@@ -1,1 +1,3 @@
-Store certificates and private keys locally. Never commit private keys.
+# Project PKI
+
+Run `python scripts/bootstrap.py init` from subsystem-b. The local CA key is kept in local/ (never mounted in containers). Individual service directories contain only their own leaf key, CA certificate and relevant CRL. Use `bootstrap.py revoke plant01` only in an approved test, restart Mosquitto and gateway, then verify denial. `bootstrap.py reissue plant01` creates a new leaf; the revoked serial remains in the CRL. Never run simulator and real ESP32 using the same certificate at the same time. The final broker DNS/IP must be present in its certificate SAN; initialize with `--broker-host <hostname-or-IP>` for LAN use.

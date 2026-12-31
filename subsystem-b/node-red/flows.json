@@ -1,0 +1,739 @@
+[
+  {
+    "id": "00000000504d5300",
+    "type": "tab",
+    "label": "PMS telemetry integration",
+    "disabled": false
+  },
+  {
+    "id": "00000000504d5301",
+    "type": "tab",
+    "label": "PMS security monitoring",
+    "disabled": false
+  },
+  {
+    "id": "00000000504d5302",
+    "type": "tab",
+    "label": "PMS plant dashboard",
+    "disabled": false
+  },
+  {
+    "id": "00000000504d5303",
+    "type": "tls-config",
+    "name": "PMS client mTLS",
+    "cert": "/pki/nodered.crt",
+    "key": "/pki/nodered.key",
+    "ca": "/pki/ca.crt",
+    "verifyservercert": true
+  },
+  {
+    "id": "00000000504d5304",
+    "type": "mqtt-broker",
+    "name": "PMS secure broker",
+    "broker": "mosquitto",
+    "port": "8883",
+    "clientid": "pms-nodered",
+    "autoConnect": true,
+    "usetls": true,
+    "tls": "00000000504d5303",
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true
+  },
+  {
+    "id": "00000000504d5305",
+    "type": "mqtt in",
+    "z": "00000000504d5300",
+    "name": "plant01 telemetry",
+    "topic": "campus/plant01/telemetry",
+    "qos": "1",
+    "datatype": "auto",
+    "broker": "00000000504d5304",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "x": 130,
+    "y": 100,
+    "wires": [
+      [
+        "00000000504d5306"
+      ]
+    ]
+  },
+  {
+    "id": "00000000504d5306",
+    "type": "function",
+    "z": "00000000504d5300",
+    "name": "Validate contract",
+    "func": "const pms=global.get(\"pms\");\ntry { msg.plant=pms.validate(msg.payload); return [msg,null]; }\ncatch(e){ return [null,{event:{type:\"invalid_telemetry\",source:\"plant01\",identity:\"plant01\",detail:\"Payload rejected by schema\"},alert:{severity:\"high\",rule:\"invalid-telemetry\",source:\"plant01\",detail:\"Payload rejected by schema\"}}]; }",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 360,
+    "y": 100,
+    "wires": [
+      [
+        "00000000504d5307",
+        "00000000504d530f",
+        "00000000504d530d"
+      ],
+      [
+        "00000000504d530b"
+      ]
+    ]
+  },
+  {
+    "id": "00000000504d5307",
+    "type": "function",
+    "z": "00000000504d5300",
+    "name": "Store in oneM2M and InfluxDB",
+    "func": "const pms=global.get(\"pms\");\ntry { const r=await pms.ingest(msg.plant); msg.payload=r; node.status({fill:\"green\",shape:\"dot\",text:\"HTTP \"+r.status+\" / \"+r.rsc}); return msg; }\ncatch(e){node.error(\"Telemetry storage failure: \"+e.message,msg);return null;}",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 650,
+    "y": 100,
+    "wires": [
+      [
+        "00000000504d5308"
+      ]
+    ]
+  },
+  {
+    "id": "00000000504d5308",
+    "type": "debug",
+    "z": "00000000504d5300",
+    "name": "Storage receipt",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "complete": "payload",
+    "x": 900,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "00000000504d5309",
+    "type": "catch",
+    "z": "00000000504d5300",
+    "name": "Pipeline errors",
+    "scope": [
+      "00000000504d5307"
+    ],
+    "uncaught": false,
+    "x": 150,
+    "y": 240,
+    "wires": [
+      [
+        "00000000504d530a"
+      ]
+    ]
+  },
+  {
+    "id": "00000000504d530a",
+    "type": "function",
+    "z": "00000000504d5300",
+    "name": "Storage failure alert",
+    "func": "return {event:{type:\"pipeline_error\",source:\"nodered\",identity:\"nodered\",detail:\"Storage failed\"},alert:{severity:\"high\",rule:\"pipeline-error\",source:\"nodered\",detail:\"Storage failed\"}};",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 240,
+    "wires": [
+      [
+        "00000000504d530b"
+      ]
+    ]
+  },
+  {
+    "id": "00000000504d530b",
+    "type": "link out",
+    "z": "00000000504d5300",
+    "name": "invalid-link",
+    "mode": "link",
+    "links": [
+      "00000000504d530c"
+    ],
+    "x": 650,
+    "y": 200,
+    "wires": []
+  },
+  {
+    "id": "00000000504d530c",
+    "type": "link in",
+    "z": "00000000504d5301",
+    "name": "invalid-in",
+    "links": [
+      "00000000504d530b"
+    ],
+    "x": 100,
+    "y": 240,
+    "wires": [
+      [
+        "00000000504d5317",
+        "00000000504d5318"
+      ]
+    ]
+  },
+  {
+    "id": "00000000504d530d",
+    "type": "link out",
+    "z": "00000000504d5300",
+    "name": "rate-link",
+    "mode": "link",
+    "links": [
+      "00000000504d530e"
+    ],
+    "x": 650,
+    "y": 150,
+    "wires": []
+  },
+  {
+    "id": "00000000504d530e",
+    "type": "link in",
+    "z": "00000000504d5301",
+    "name": "rate-in",
+    "links": [
+      "00000000504d530d"
+    ],
+    "x": 100,
+    "y": 400,
+    "wires": [
+      [
+        "00000000504d531c"
+      ]
+    ]
+  },
+  {
+    "id": "00000000504d530f",
+    "type": "link out",
+    "z": "00000000504d5300",
+    "name": "plant-display",
+    "mode": "link",
+    "links": [
+      "00000000504d5310"
+    ],
+    "x": 650,
+    "y": 300,
+    "wires": []
+  },
+  {
+    "id": "00000000504d5310",
+    "type": "link in",
+    "z": "00000000504d5302",
+    "name": "ui-in",
+    "links": [
+      "00000000504d530f"
+    ],
+    "x": 120,
+    "y": 100,
+    "wires": [
+      [
+        "00000000504d531f"
+      ]
+    ]
+  },
+  {
+    "id": "00000000504d5311",
+    "type": "mqtt in",
+    "z": "00000000504d5301",
+    "name": "Broker events",
+    "topic": "secmon/mosquitto/events",
+    "qos": "1",
+    "datatype": "auto",
+    "broker": "00000000504d5304",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "x": 130,
+    "y": 100,
+    "wires": [
+      [
+        "00000000504d5312"
+      ]
+    ]
+  },
+  {
+    "id": "00000000504d5312",
+    "type": "function",
+    "z": "00000000504d5301",
+    "name": "Normalize broker events",
+    "func": "// Lab 7 - Gateway event normalization\n\nlet e = msg.payload;\n\n// Parse JSON if the incoming payload is a string\nif (typeof e === 'string') {\n    try {\n        e = JSON.parse(e);\n    } catch (err) {\n        node.warn('Invalid gateway JSON payload');\n        return null;\n    }\n}\n\n// Basic schema validation\nif (!e || typeof e !== 'object' || typeof e.type !== 'string' || !e.type.trim()) {\n    node.warn('Invalid gateway event schema');\n    return null;\n}\n\n// Common security event schema from Lab 7\nmsg.event = {\n    type: e.type,\n    source: String(e.src || e.host || 'unknown'),\n    identity: String(e.id || 'none'),\n    detail: String(e.raw || '')\n};\n\n// Preserve additional source metadata\nmsg.event_host = String(e.host || 'unknown');\nmsg.event_ts = Number.isFinite(e.ts) ? e.ts : Date.now() / 1000;\nmsg.ingested_at = Date.now();\nmsg.event_port = e.port || null;\n\nnode.status({\n    fill: 'green',\n    shape: 'dot',\n    text: msg.event.type + ' | ' + msg.event_host\n});\n\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 370,
+    "y": 100,
+    "wires": [
+      [
+        "00000000504d5317",
+        "00000000504d5316",
+        "00000000504d5313"
+      ]
+    ]
+  },
+  {
+    "id": "00000000504d5313",
+    "type": "function",
+    "z": "00000000504d5301",
+    "name": "MQTT denial alert",
+    "func": "if(![\"mqtt_acl_deny\",\"mqtt_tls_fail\"].includes(msg.event?.type))return null;return {...msg,alert:{severity:\"high\",rule:msg.event.type,source:msg.event.identity===\"none\"?msg.event.source:msg.event.identity,detail:\"Broker rejected an operation\"}};",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 650,
+    "y": 100,
+    "wires": [
+      [
+        "00000000504d5318"
+      ]
+    ]
+  },
+  {
+    "id": "00000000504d5314",
+    "type": "tail",
+    "z": "00000000504d5301",
+    "name": "Gateway JSON access logs",
+    "filetype": "text",
+    "split": "[\\r]{0,1}\\n",
+    "filename": "/logs/gateway/onem2m.json",
+    "x": 150,
+    "y": 180,
+    "wires": [
+      [
+        "00000000504d5315"
+      ]
+    ],
+    "inputs": 0
+  },
+  {
+    "id": "00000000504d5315",
+    "type": "function",
+    "z": "00000000504d5301",
+    "name": "Classify gateway denial",
+    "func": "let e;try{e=typeof msg.payload===\"object\"&&!Buffer.isBuffer(msg.payload)?msg.payload:JSON.parse(msg.payload.toString());}catch{return null;}\nconst status=Number(e.status),rsc=String(e.rsc||\"\");\nif(status<400)return null;\nconst type=rsc===\"4103\"?\"cse_denied\":e.verify!==\"SUCCESS\"?\"tls_no_client_cert\":status===403?\"gateway_denied\":\"gateway_error\";\nmsg.event={type,source:String(e.src||\"gateway\"),identity:String(e.cn||\"none\"),detail:String(e.method||\"\")+\" \"+String(e.uri||\"\")+\" -> \"+status+\"/\"+rsc};\nmsg.event_ts=Date.parse(e.ts)/1000;\nmsg.alert={severity:\"high\",rule:type,source:msg.event.source,detail:msg.event.detail};return msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 180,
+    "wires": [
+      [
+        "00000000504d5317",
+        "00000000504d5318",
+        "00000000504d5316"
+      ]
+    ]
+  },
+  {
+    "id": "00000000504d5316",
+    "type": "function",
+    "z": "00000000504d5301",
+    "name": "Authentication correlation",
+    "func": "// Shared authentication failure correlation.\n\nconst FAIL = [\n    'mqtt_tls_fail',\n    'ssh_fail',\n    'ssh_invalid_user',\n    'tls_no_client_cert',\n    'cse_origin_mismatch',\n    'cse_denied', 'gateway_denied'\n];\n\nconst WINDOW_MS = 60000;\nconst THRESHOLD = 5;\n\nconst ev = msg.event;\nif (!ev || !FAIL.includes(ev.type)) return null;\n\nconst source = String(ev.source || 'unknown');\nconst namespace = msg.lab_test ? 'test:' : 'live:';\nconst key = namespace + source;\nconst now = Date.now();\n\nlet states = context.get('failure_states') || {};\n\n// Remove expired entries to limit memory growth.\nfor (const k of Object.keys(states)) {\n    states[k] = states[k].filter(t => now - t < WINDOW_MS);\n    if (states[k].length === 0) delete states[k];\n}\n\nif (msg.lab_test && msg.reset_test) {\n    delete states[key];\n}\n\nconst times = states[key] || [];\nconst previousCount = times.length;\ntimes.push(now);\n\nstates[key] = times;\ncontext.set('failure_states', states);\n\nnode.status({\n    fill: times.length >= THRESHOLD ? 'red' : 'yellow',\n    shape: 'dot',\n    text: source + ' | ' + times.length + ' failures/60s'\n});\n\n// Alert only when crossing the detection threshold.\nif (previousCount >= THRESHOLD || times.length < THRESHOLD) {\n    return null;\n}\n\nconst detail = (msg.lab_test ? '[SYNTHETIC TEST] ' : '') +\n    times.length + ' failures in 60 s (' + ev.type + ')';\n\nreturn {\n    alert: {\n        severity: 'high',\n        rule: 'auth-bruteforce',\n        source: source,\n        detail: detail\n    }\n};",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 650,
+    "y": 260,
+    "wires": [
+      [
+        "00000000504d5318"
+      ]
+    ]
+  },
+  {
+    "id": "00000000504d5317",
+    "type": "function",
+    "z": "00000000504d5301",
+    "name": "Persist normalized event",
+    "func": "if(!msg.event)return null;try{await global.get(\"pms\").event(msg.event,msg.event_ts);return msg;}catch(e){node.error(\"Event storage failed: \"+e.message);return null;}",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 750,
+    "y": 180,
+    "wires": [
+      [
+        "00000000504d5319"
+      ]
+    ]
+  },
+  {
+    "id": "00000000504d5318",
+    "type": "function",
+    "z": "00000000504d5301",
+    "name": "Persist security alert",
+    "func": "if(!msg.alert)return null;try{await global.get(\"pms\").alert(msg.alert);return msg;}catch(e){node.error(\"Alert storage failed: \"+e.message);return null;}",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 750,
+    "y": 320,
+    "wires": [
+      [
+        "00000000504d531a"
+      ]
+    ]
+  },
+  {
+    "id": "00000000504d5319",
+    "type": "debug",
+    "z": "00000000504d5301",
+    "name": "Security event",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "complete": "true",
+    "x": 970,
+    "y": 180,
+    "wires": []
+  },
+  {
+    "id": "00000000504d531a",
+    "type": "debug",
+    "z": "00000000504d5301",
+    "name": "Security alert",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "complete": "true",
+    "x": 970,
+    "y": 320,
+    "wires": []
+  },
+  {
+    "id": "00000000504d531b",
+    "type": "inject",
+    "z": "00000000504d5301",
+    "name": "30-second rate window",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "30",
+    "once": false,
+    "topic": "tick",
+    "payload": "",
+    "payloadType": "date",
+    "x": 120,
+    "y": 460,
+    "wires": [
+      [
+        "00000000504d531c"
+      ]
+    ]
+  },
+  {
+    "id": "00000000504d531c",
+    "type": "function",
+    "z": "00000000504d5301",
+    "name": "Count / offline detection",
+    "func": "if(msg.topic===\"tick\"){\n const n=context.get(\"count\")||0;context.set(\"count\",0);\n const last=context.get(\"last\")||0;\n const now=Date.now();const started=context.get(\"started\")||now;context.set(\"started\",started);\n const offline=(last?now-last:now-started)>35000;\n const already=context.get(\"offline\")||false;context.set(\"offline\",offline);\n return [{payload:{device:\"plant01\",rate:n}},offline&&!already?{alert:{severity:\"high\",rule:\"device-offline\",source:\"plant01\",detail:\"No valid telemetry for >35 s\"}}:null];\n}\nif(!msg.plant)return null;\ncontext.set(\"count\",(context.get(\"count\")||0)+1);context.set(\"last\",Date.now());return null;",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 380,
+    "y": 440,
+    "wires": [
+      [
+        "00000000504d531d",
+        "00000000504d531e"
+      ],
+      [
+        "00000000504d5318"
+      ]
+    ]
+  },
+  {
+    "id": "00000000504d531d",
+    "type": "function",
+    "z": "00000000504d5301",
+    "name": "Statistical rate anomaly (Welford)",
+    "func": "// Welford online statistical anomaly detection.\n\nconst p = msg.payload;\nif (!p || !p.device || !Number.isFinite(p.rate) || p.rate < 0) return null;\n\nconst device = String(p.device);\nconst x = p.rate;\nconst MIN_SAMPLES = 5;\nconst THRESHOLD = 3;\nconst STD_FLOOR = 1;\n\nconst key = (msg.lab_test ? 'test:' : 'live:') + device;\nconst states = context.get('states') || {};\n\nlet s = states[key] || {n:0, mean:0, m2:0};\n\nif (msg.reset_baseline) s = {n:0, mean:0, m2:0};\n\n// Compare against the previous baseline before learning the new sample.\nif (s.n >= MIN_SAMPLES) {\n    const variance = s.m2 / (s.n - 1);\n    const sd = Math.max(Math.sqrt(Math.max(variance, 0)), STD_FLOOR);\n    const z = (x - s.mean) / sd;\n\n    if (Math.abs(z) >= THRESHOLD) {\n        node.status({fill:'red', shape:'dot', text:device + ' | Z=' + z.toFixed(2)});\n\n        // Do not contaminate the baseline with detected anomalies.\n        states[key] = s;\n        context.set('states', states);\n\n        return {\n            alert: {\n                severity: 'high',\n                rule: 'rate-anomaly',\n                source: device,\n                detail: (msg.lab_test ? '[SYNTHETIC TEST] ' : '') + 'rate=' + x + ', mean=' + s.mean.toFixed(2) + ', sd=' + sd.toFixed(2) + ', z=' + z.toFixed(2)\n            }\n        };\n    }\n}\n\n// Update Welford running statistics.\ns.n += 1;\nconst delta = x - s.mean;\ns.mean += delta / s.n;\ns.m2 += delta * (x - s.mean);\n\nstates[key] = s;\ncontext.set('states', states);\n\nnode.status({fill:s.n < MIN_SAMPLES ? 'yellow' : 'green', shape:'dot', text:device + ' | baseline n=' + s.n + ' | mean=' + s.mean.toFixed(2)});\n\nreturn null;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 650,
+    "y": 420,
+    "wires": [
+      [
+        "00000000504d5318"
+      ]
+    ]
+  },
+  {
+    "id": "00000000504d531e",
+    "type": "function",
+    "z": "00000000504d5301",
+    "name": "Persist message rate",
+    "func": "try{await global.get(\"pms\").rate(msg.payload);return null;}catch(e){node.error(\"Rate write failed: \"+e.message);return null;}",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 650,
+    "y": 480,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "00000000504d531f",
+    "type": "function",
+    "z": "00000000504d5302",
+    "name": "Plant status",
+    "func": "const p=msg.plant;return [{payload:p.soil_moisture},{payload:p.pump_status?\"ON\":\"OFF\"},{payload:new Date(p.ts*1000).toISOString()}];",
+    "outputs": 3,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 360,
+    "y": 100,
+    "wires": [
+      [
+        "00000000504d5324"
+      ],
+      [
+        "00000000504d5325"
+      ],
+      [
+        "00000000504d5326"
+      ]
+    ]
+  },
+  {
+    "id": "00000000504d5320",
+    "type": "ui-base",
+    "name": "Plant Monitoring",
+    "path": "/dashboard",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "default",
+    "titleBarStyle": "default",
+    "showReconnectNotification": true,
+    "notificationDisplayTime": 1,
+    "showDisconnectNotification": true
+  },
+  {
+    "id": "00000000504d5321",
+    "type": "ui-theme",
+    "name": "PMS theme",
+    "colors": {
+      "surface": "#ffffff",
+      "primary": "#397b69",
+      "bgPage": "#f0f4f2",
+      "groupBg": "#ffffff",
+      "groupOutline": "#d2ded8"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "8px",
+      "widgetGap": "12px"
+    }
+  },
+  {
+    "id": "00000000504d5322",
+    "type": "ui-page",
+    "name": "Plant Status",
+    "ui": "00000000504d5320",
+    "path": "/plant",
+    "icon": "home",
+    "layout": "grid",
+    "theme": "00000000504d5321",
+    "order": 1,
+    "className": "",
+    "visible": true,
+    "disabled": false,
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": "0",
+        "cols": "3"
+      },
+      {
+        "name": "Tablet",
+        "px": "576",
+        "cols": "6"
+      },
+      {
+        "name": "Desktop",
+        "px": "1024",
+        "cols": "12"
+      }
+    ]
+  },
+  {
+    "id": "00000000504d5323",
+    "type": "ui-group",
+    "name": "plant01",
+    "page": "00000000504d5322",
+    "width": "12",
+    "height": "1",
+    "order": 1,
+    "showTitle": false,
+    "className": "",
+    "visible": true,
+    "disabled": false,
+    "groupType": "default"
+  },
+  {
+    "id": "00000000504d5324",
+    "type": "change",
+    "z": "00000000504d5302",
+    "name": "UI: moisture",
+    "rules": [
+      {
+        "t": "set",
+        "p": "_pmsUiField",
+        "pt": "msg",
+        "to": "moisture",
+        "tot": "str"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 650,
+    "y": 80,
+    "wires": [
+      [
+        "00000000504d53f0"
+      ]
+    ]
+  },
+  {
+    "id": "00000000504d5325",
+    "type": "change",
+    "z": "00000000504d5302",
+    "name": "UI: pump",
+    "rules": [
+      {
+        "t": "set",
+        "p": "_pmsUiField",
+        "pt": "msg",
+        "to": "pump",
+        "tot": "str"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 650,
+    "y": 140,
+    "wires": [
+      [
+        "00000000504d53f0"
+      ]
+    ]
+  },
+  {
+    "id": "00000000504d5326",
+    "type": "change",
+    "z": "00000000504d5302",
+    "name": "UI: timestamp",
+    "rules": [
+      {
+        "t": "set",
+        "p": "_pmsUiField",
+        "pt": "msg",
+        "to": "timestamp",
+        "tot": "str"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 650,
+    "y": 200,
+    "wires": [
+      [
+        "00000000504d53f0"
+      ]
+    ]
+  },
+  {
+    "id": "00000000504d53f0",
+    "type": "function",
+    "z": "00000000504d5302",
+    "name": "UI snapshot only",
+    "func": "const keys = [\"moisture\", \"pump\", \"timestamp\"];\nif (!keys.includes(msg._pmsUiField)) return null;\nconst parts = context.get(\"pmsUiParts\") || {};\nparts[msg._pmsUiField] = msg.payload;\nif (!keys.every(k => Object.prototype.hasOwnProperty.call(parts, k))) {\n    context.set(\"pmsUiParts\", parts);\n    return null;\n}\ncontext.set(\"pmsUiParts\", {});\nreturn {payload: parts};",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1060,
+    "y": 300,
+    "wires": [
+      [
+        "00000000504d53f1"
+      ]
+    ]
+  },
+  {
+    "id": "00000000504d53f1",
+    "type": "ui-template",
+    "z": "00000000504d5302",
+    "group": "00000000504d5323",
+    "page": "",
+    "ui": "",
+    "name": "PMS plant visual",
+    "order": 1,
+    "width": "0",
+    "height": "0",
+    "format": "<template>\n  <div class=\"pms-plant-wrap\">\n    <div class=\"pms-plant-card\">\n      <div class=\"pms-eyebrow\">PLANT MONITORING SYSTEM</div>\n      <h2>Plant 01</h2>\n      <div class=\"pms-chip\">Simulated device · plant01</div>\n      <svg viewBox=\"0 0 320 190\" class=\"pms-art\" role=\"img\" aria-label=\"Illustration of a green plant growing in soil with blue water droplets\">\n        <circle cx=\"160\" cy=\"83\" r=\"72\" fill=\"#e6f2e7\"/>\n        <path d=\"M160 145 Q151 98 167 38\" fill=\"none\" stroke=\"#32734b\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n        <path d=\"M158 104 Q91 109 89 51 Q155 44 158 104\" fill=\"#5aa36b\"/>\n        <path d=\"M162 83 Q166 21 227 28 Q229 89 162 83\" fill=\"#75b879\"/>\n        <path d=\"M166 46 Q133 31 148 8 Q187 19 166 46\" fill=\"#388855\"/>\n        <path d=\"M97 135 H223 L211 180 H109 Z\" fill=\"#a77954\"/>\n        <ellipse cx=\"160\" cy=\"137\" rx=\"64\" ry=\"12\" fill=\"#74513d\"/>\n        <path d=\"M109 158 H211 L205 180 H115 Z\" fill=\"#8b6047\"/>\n        <g fill=\"#d7b48c\"><circle cx=\"127\" cy=\"150\" r=\"3\"/><circle cx=\"184\" cy=\"156\" r=\"3\"/><circle cx=\"150\" cy=\"169\" r=\"2\"/><circle cx=\"195\" cy=\"171\" r=\"2\"/></g>\n        <path d=\"M265 64 Q280 83 280 92 A15 15 0 0 1 250 92 Q250 83 265 64\" fill=\"#4aa9ea\"/>\n        <path d=\"M53 101 Q64 115 64 122 A11 11 0 0 1 42 122 Q42 115 53 101\" fill=\"#83c9f4\"/>\n      </svg>\n      <div class=\"pms-label\">SOIL MOISTURE</div>\n      <div class=\"pms-value\">{{ moistureText }}</div>\n      <div class=\"pms-track\" role=\"presentation\"><div :style=\"{width: moistureWidth + '%'}\"></div></div>\n      <div class=\"pms-scale\"><span>0%</span><span>100%</span></div>\n      <div class=\"pms-details\">\n        <div><span>Simulated pump state</span><strong>{{ pumpText }}</strong></div>\n        <div><span>Last device reading (UTC)</span><strong class=\"pms-time\">{{ readingTime }}</strong></div>\n      </div>\n      <p class=\"pms-note\">{{ hasData ? 'Simulation telemetry only. Physical pump operation is not verified.' : 'Waiting for simulated telemetry…' }}</p>\n    </div>\n  </div>\n</template>\n<script>\nexport default {\n  computed: {\n    snapshot() { return this.msg && this.msg.payload && typeof this.msg.payload === 'object' ? this.msg.payload : {}; },\n    hasData() { return this.snapshot.timestamp !== undefined && this.snapshot.timestamp !== null; },\n    moistureNumber() {\n      const v = this.snapshot.moisture;\n      if (v === undefined || v === null || v === '' || typeof v === 'boolean') return null;\n      const n = Number(typeof v === 'string' ? v.replace(/%$/, '').trim() : v);\n      return Number.isFinite(n) ? n : null;\n    },\n    moistureText() { return this.moistureNumber === null ? '—' : this.moistureNumber.toFixed(1) + '%'; },\n    moistureWidth() { return this.moistureNumber === null ? 0 : Math.max(0, Math.min(100, this.moistureNumber)); },\n    pumpText() {\n      const p = this.snapshot.pump;\n      if (p === undefined || p === null || p === '') return '—';\n      const t = String(p).trim().toLowerCase();\n      if (t === 'false' || t === 'off' || t === '0') return 'OFF';\n      if (t === 'true' || t === 'on' || t === '1') return 'ON';\n      return String(p);\n    },\n    readingTime() { return this.hasData ? String(this.snapshot.timestamp) : '—'; }\n  }\n}\n</script>\n<style>\n.pms-plant-wrap{width:100%;display:flex;justify-content:center;padding:12px;box-sizing:border-box}\n.pms-plant-card{font-family:system-ui,sans-serif;box-sizing:border-box;width:100%;max-width:680px;background:#f4faf5;color:#214735;border:1px solid #d8e8db;border-radius:24px;padding:26px;text-align:center;box-shadow:0 12px 30px #234c3012}\n.pms-plant-card h2{font-size:30px;margin:7px 0 10px;color:#214735}\n.pms-eyebrow{font-size:11px;letter-spacing:2px;font-weight:700;color:#49765a}\n.pms-chip{display:inline-block;border-radius:20px;background:#e3f0e6;padding:6px 12px;font-size:12px;color:#365b43}\n.pms-art{display:block;width:100%;max-width:320px;height:auto;margin:14px auto 4px}\n.pms-label{font-size:12px;letter-spacing:1.4px;font-weight:700;color:#52735f}\n.pms-value{font-size:clamp(42px,7vw,64px);line-height:1.25;font-weight:750;color:#214735;font-variant-numeric:tabular-nums}\n.pms-track{height:12px;background:#dce9e7;border-radius:20px;overflow:hidden;margin:14px auto 4px;max-width:440px}\n.pms-track>div{height:100%;background:#459fe0;border-radius:20px;transition:width .35s ease}\n.pms-scale{display:flex;justify-content:space-between;max-width:440px;margin:auto;font-size:11px;color:#52735f}\n.pms-details{display:grid;grid-template-columns:1fr 1.5fr;gap:10px;margin-top:24px}\n.pms-details>div{background:#fff;border:1px solid #e0ebe2;border-radius:14px;padding:14px 8px;min-width:0}\n.pms-details span{display:block;color:#52735f;font-size:12px;margin-bottom:8px}\n.pms-details strong{display:block;font-size:20px;color:#214735}\n.pms-details .pms-time{font-size:13px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}\n.pms-note{font-size:11px;color:#52735f;margin:18px 0 0}\n@media(max-width:500px){.pms-plant-card{padding:18px 12px}.pms-details{grid-template-columns:1fr}.pms-plant-wrap{padding:4px}}\n</style>",
+    "storeOutMessages": false,
+    "passthru": false,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "x": 1290,
+    "y": 300,
+    "wires": [
+      []
+    ]
+  }
+]
